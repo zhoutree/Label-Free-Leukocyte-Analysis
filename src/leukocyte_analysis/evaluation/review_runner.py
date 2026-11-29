@@ -126,7 +126,7 @@ def load_reference(reference: Path, checkpoint: Path) -> tuple:
 def review_tiles(checkpoint: Path, reference: Path, tiles_npy: Path, output_dir: Path,
                  *, batch_size: int = 128, focus_min: float | None = None,
                  focus_review_min: float | None = None,
-                 quality_reference: Path | None = None) -> dict:
+                 quality_reference: Path | None = None, method_version: str | None = None) -> dict:
     """复核无标签原始灰度包；不缩放、不拉伸，必须与训练输入单位一致。
 
     接受 N×55×55 float32 数组；标准化参数绑定在参考文件中。输出保留原始
@@ -182,6 +182,8 @@ def review_tiles(checkpoint: Path, reference: Path, tiles_npy: Path, output_dir:
                             (("checkpoint", checkpoint), ("reference", reference),
                              ("tiles_npy", tiles_npy))},
                 "limitations": metadata["limitations"]}
+            if method_version is not None:
+                summary["method_version"] = method_version
             if quality_reference is not None:
                 summary["quality_reference"] = {
                     "path": store_run_path(quality_reference, output_dir),

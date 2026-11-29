@@ -6,14 +6,22 @@
 
 ## 主要结果与边界
 
-| 评估方式 | 受试者范围 | 图块数 | Accuracy | Macro-F1 |
-| --- | --- | ---: | ---: | ---: |
-| 三折受试者分组交叉验证的折外预测 | 10 个分组 | 84,815 | **99.39%** | **0.9816** |
-| 常规训练模型在原保留测试受试者上的评估 | CRF049、CRF066 | 15,290 | **99.05%** | **0.9711** |
+| 评估方式 | 受试者范围 | 图块数 | Accuracy | Macro-F1 | Macro-AUC（OvR） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 三折受试者分组交叉验证的折外预测 | 10 个分组 | 84,815 | **99.39%** | **0.9816** | **0.99754** |
+| 常规训练模型在原保留测试受试者上的评估 | CRF049、CRF066 | 15,290 | **99.05%** | **0.9711** | **0.99476** |
 
 两行来自不同训练与评估流程，不能当成同一模型在同一数据集上的前后提升。交叉验证的 10 个分组由 11 个目录标识组成，`CRF101_2014` 与 `CRF101_2015` 保守地放在同组。原保留测试集已经用于多次事后分析，**不再是全新独立测试**；上述结果也不代表跨仪器泛化或临床性能。任务只对已裁切的四类细胞图块分类，未覆盖嗜碱性粒细胞，不能代替完整的五分类血常规。运行配置、每折结果和局限见[实验索引](docs/experiment_index.md)。
 
 ## 结果可视化
+
+ROC 曲线使用每张图块的四类 softmax 概率，按一对其余类别（OvR）计算。左图汇总 84,815 张折外预测，每张图块由其验证折对应的模型评分。右图使用常规训练最佳检查点在原保留测试集上的 15,290 张预测。两图使用相同尺度，展示假阳性率 **0–1%**、召回率 **90–100%** 的区域。
+
+以虚线标出的 **0.5% 假阳性率上限**为例，相当于每 1,000 张非目标类图块最多有 5 张被误报为该类。在这个上限下，单核细胞可达到的召回率在折外数据上为 **98.08%**，在原保留测试上为 **94.56%**。图下的 AUC 由完整 ROC 曲线计算，Macro-AUC 为四类 AUC 的等权均值。[计算方式](https://scikit-learn.org/stable/auto_examples/model_selection/plot_roc.html)
+
+<p align="center">
+  <a href="docs/assets/roc_auc.png"><img src="docs/assets/roc_auc.png" alt="两组四分类 ROC 以相同尺度展示假阳性率 0–1%、召回率 90–100%。图下列出各类完整 AUC 和假阳性率不超过 0.5% 时可达到的召回率。" width="960"></a>
+</p>
 
 下图来自上表的**常规训练模型**：左侧为逐轮验证 macro-F1，右侧为训练／验证的未加权交叉熵。检查点按第 44 轮的最高验证 macro-F1（0.9893）选择；右图标出**同一轮**的训练损失 0.1054 和验证损失 0.1081，并非各自曲线的最低值。实际优化目标还包含类别权重和标签平滑，不能直接把它的数值与图中的 `val_loss` 比较；图中的 F1 **不是训练集 F1，也不是测试集曲线**。
 
@@ -27,7 +35,7 @@
   <a href="docs/assets/confusion_matrix_counts.png"><img src="docs/assets/confusion_matrix_counts.png" alt="原保留测试集的混淆矩阵，逐格标注原始计数与行内比例，并展示四类召回率，单核细胞为 91.16%" width="960"></a>
 </p>
 
-两张展示图根据运行 `resnet18_four_imagenet_flips_photometric_geometric_plateau_ls0.05_20261014_145319` 的原始 `csv/metrics.csv` 和 `test_evaluation/test_predictions.csv` 重新排版，曲线与计数保持原记录；原始运行目录不随 Git 发布。训练指标也可在 TensorBoard 中查看，评估入口的自动图表由[绘图模块](src/leukocyte_analysis/evaluation/plots.py)生成。详细分折结果与亮度局限见[实验索引](docs/experiment_index.md)。
+训练曲线与混淆矩阵根据运行 `resnet18_four_imagenet_flips_photometric_geometric_plateau_ls0.05_20261014_145319` 的原始 `csv/metrics.csv` 和 `test_evaluation/test_predictions.csv` 排版。ROC 使用该运行及三折运行 `cv_resnet18_imagenet_flips_photometric_geometric_plateau_ls0.05_20261014_091825` 的最佳检查点补提取完整概率，各折使用各自训练统计量归一化。本次补提取的 100,105 张图块，其预测类别和最高置信度均与历史记录完全一致。折外 AUC 在合并后的折外分数上计算，原始运行与逐图概率保留在本地。训练指标也可在 TensorBoard 中查看，评估入口的自动图表由[绘图模块](src/leukocyte_analysis/evaluation/plots.py)生成。详细分折结果与亮度局限见[实验索引](docs/experiment_index.md)。
 
 ## 项目实现
 

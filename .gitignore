@@ -9,6 +9,11 @@ __pycache__/
 /AGENTS.md
 /docs/code_audit_checklist.md
 
+# 本机环境变量和凭据文件
+.env
+.env.*
+!.env.example
+
 # 可由数据管线或训练重新生成的大文件及报告
 data/raw/
 data/processed/

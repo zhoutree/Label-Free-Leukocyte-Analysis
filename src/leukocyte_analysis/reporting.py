@@ -1,10 +1,26 @@
 """与业务无关的报告暂存发布和 CSV 写入，供数据、训练与评估共用。"""
 
 import csv
+import json
 import tempfile
 from contextlib import contextmanager
 from pathlib import Path
 from typing import TextIO
+
+
+def write_json(path: Path, value) -> None:
+    """在目标目录内写入临时文件，再原子替换 JSON 索引。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    staged = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", delete=False,
+                                         prefix=".report-json-", suffix=".tmp", dir=path.parent) as handle:
+            staged = Path(handle.name)
+            json.dump(value, handle, ensure_ascii=False, indent=2, allow_nan=False)
+        staged.replace(path)
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
 
 
 @contextmanager
