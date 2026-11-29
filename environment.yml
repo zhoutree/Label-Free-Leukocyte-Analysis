@@ -25,3 +25,5 @@ dependencies:
       - pytorch-ood==0.4.0
       # 患者级 PDF 汇总与细胞图册；不改变训练依赖。
       - reportlab
+      # 从当前仓库目录安装本地包及复核、PDF 功能。
+      - -e ".[review,pdf]"

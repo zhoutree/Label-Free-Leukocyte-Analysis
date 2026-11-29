@@ -2,6 +2,8 @@
 
 以下命令均从项目根目录执行。先按 [README](../README.md#从零准备环境和数据) 安装环境、下载数据并生成处理文件。本页保留详细参数与历史诊断命令；旧运行目录示例需替换为自己实际保存的结果路径。
 
+安装方式见 [README](../README.md#从零准备环境和数据)。当前仓库导入包为 `leukocyte_analysis`，基础、`review`、`pdf` 依赖均在 `pyproject.toml` 声明。Conda 环境文件从本仓库安装 `.[review,pdf]`。
+
 ## 当前数据
 
 - `data/processed/bbbc045_tiles.npy`：100,105 个 55×55 明场图块；第 `i` 个图块对应清单第 `i` 行。新准备的数据会同时生成 `bbbc045_tiles.npy.meta.json`，记录图块内容及打包时的行顺序指纹。

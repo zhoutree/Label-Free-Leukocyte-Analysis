@@ -4,6 +4,8 @@
 
 [查看结果图](#结果可视化) · [模型结构](#模型结构) · [数据概览](#数据示例与类别分布) · [质量与待定复核](#图片质量与待定复核) · [PDF 样例](#患者级-pdf-结果报告) · [了解实现](#项目实现) · [运行代码](#快速运行) · [完整复现](#从零准备环境和数据)
 
+本仓库的 Python 导入包为 `leukocyte_analysis`。安装、训练和评估命令从本仓库根目录执行。
+
 ## 主要结果与边界
 
 | 评估方式 | 受试者范围 | 图块数 | Accuracy | Macro-F1 | Macro-AUC（OvR） |
@@ -35,7 +37,7 @@ ROC 曲线使用每张图块的四类 softmax 概率，按一对其余类别（O
   <a href="docs/assets/confusion_matrix_counts.png"><img src="docs/assets/confusion_matrix_counts.png" alt="原保留测试集的混淆矩阵，逐格标注原始计数与行内比例，并展示四类召回率，单核细胞为 91.16%" width="960"></a>
 </p>
 
-训练曲线与混淆矩阵根据运行 `resnet18_four_imagenet_flips_photometric_geometric_plateau_ls0.05_20261014_145319` 的原始 `csv/metrics.csv` 和 `test_evaluation/test_predictions.csv` 排版。ROC 使用该运行及三折运行 `cv_resnet18_imagenet_flips_photometric_geometric_plateau_ls0.05_20261014_091825` 的最佳检查点补提取完整概率，各折使用各自训练统计量归一化。本次补提取的 100,105 张图块，其预测类别和最高置信度均与历史记录完全一致。折外 AUC 在合并后的折外分数上计算，原始运行与逐图概率保留在本地。训练指标也可在 TensorBoard 中查看，评估入口的自动图表由[绘图模块](src/leukocyte_analysis/evaluation/plots.py)生成。详细分折结果与亮度局限见[实验索引](docs/experiment_index.md)。
+训练曲线与混淆矩阵来自常规训练的日志和测试预测。ROC 根据各最佳检查点的四类概率计算，各折使用对应训练侧的归一化统计量。折外 AUC 在合并的 84,815 张折外预测上计算，原保留测试集包含 15,290 张图块。评估图表由[绘图模块](src/leukocyte_analysis/evaluation/plots.py)生成，运行配置及评估口径见[实验索引](docs/experiment_index.md)。
 
 ## 项目实现
 
@@ -117,7 +119,7 @@ ROC 曲线使用每张图块的四类 softmax 概率，按一对其余类别（O
 
 数据来源：[Broad Bioimage Benchmark Collection 的 BBBC045v1 官方页](https://bbbc.broadinstitute.org/BBBC045)。按官网推荐，引用本数据集时注明 “We used image set BBBC045v1, available from the Broad Bioimage Benchmark Collection [Ljosa et al., Nature Methods, 2012].” 本项目只读取官方 `BBBC045_Stained_Montages.zip` 中的 `ch5_*.tif` 明场 montage；不需要另一个 CIF 压缩包。原始目录名提供 B、T、嗜酸性粒、单核和中性粒细胞标签，模型读取时才将 B/T 合并为淋巴细胞。
 
-普通读者可先用 Python 3.11 建立虚拟环境。下面是 Windows PowerShell 的 **CPU 安装示例**；Linux/macOS 的虚拟环境激活命令不同，PyTorch 的 CPU/GPU 安装命令应按[官方安装选择器](https://pytorch.org/get-started/locally/)选择。`pyproject.toml` 声明其余运行依赖；已有 CUDA 13.2 环境的作者可继续使用 `environment.yml`，无需为 CPU 重建。
+以下为 Python 3.11 和 Windows PowerShell 的 **CPU 安装示例**。Linux/macOS 请使用对应的虚拟环境激活命令。GPU 安装方式见 [PyTorch 安装指南](https://pytorch.org/get-started/locally/)，项目依赖在 `pyproject.toml` 声明。
 
 ```powershell
 py -3.11 -m venv .venv
@@ -128,6 +130,20 @@ python -m pip install -e .
 python -m pip check
 ```
 
+使用 Conda 和 CUDA 13.2 时，可从项目根目录执行以下命令。`environment.yml` 包含 Python 3.14、配套 PyTorch 构建和项目安装声明。
+
+```powershell
+# 首次创建
+conda env create -f environment.yml
+conda activate label-free-leukocyte
+python -m pip check
+
+# 依赖声明变更后更新已有环境
+conda env update -n label-free-leukocyte -f environment.yml
+```
+
+基础源码安装为 `python -m pip install -e .`，同时启用复核和 PDF 可用 `python -m pip install -e ".[review,pdf]"`。源码修改后重新启动对应命令即可，目录移动或依赖声明变更后更新安装记录。
+
 在[官方页](https://bbbc.broadinstitute.org/BBBC045)下载 `BBBC045_Stained_Montages.zip`，将压缩包保存在项目外，然后解压到被 Git 忽略的目录：
 
 ```powershell
@@ -136,7 +152,7 @@ Expand-Archive -LiteralPath $zip -DestinationPath .\data\raw
 Get-ChildItem .\data\raw -Directory
 ```
 
-数据根目录必须**直接**包含 `CRF022/` 等受试者目录；例如 `data/raw/Stained_Montages/CRF022/T/batch1/ch5_*.tif`。若解压后多出一层目录，请把 `--data-root` 指向实际含 `CRF*` 子目录的那一层。原图也可以放在项目外，本机现有路径是 `../Stained_Montages/`；`data/raw/` 和生成的 `data/processed/` 均被 Git 忽略。
+数据根目录必须**直接**包含 `CRF022/` 等受试者目录；例如 `data/raw/Stained_Montages/CRF022/T/batch1/ch5_*.tif`。若解压后多出一层目录，请把 `--data-root` 指向实际含 `CRF*` 子目录的那一层。原图可以放在任意目录，通过 `--data-root` 指定。`data/raw/` 和生成的 `data/processed/` 均被 Git 忽略。
 
 在项目根目录按顺序生成原始清单、固定受试者 train/val/test 划分、55×55 图块包和**仅从 train 计算**的归一化统计量：
 
@@ -203,9 +219,9 @@ docs/                           运行指南、实验附录及公开展示图片
 tests/                          不依赖完整数据集的自动化测试
 ```
 
-`src/leukocyte_analysis/data/` 存放**处理数据的代码**；项目根目录的 `data/` 存放**数据文件**。本机现有的原始 TIFF 仍在项目外的 `../Stained_Montages/`，没有复制或修改；其他读者可自行选择原图位置。
+`src/leukocyte_analysis/data/` 存放数据处理代码，项目根目录的 `data/` 存放数据文件。原始 TIFF 的位置通过数据准备命令的 `--data-root` 参数指定。
 
-历史亮度诊断脚本依赖未发布的旧权重和数据，已从仓库移除；当时的数值与解释仍保留在[数据异常与诊断记录](docs/bbbc045_diagnostics.md)。
+受试者亮度差异及质量分析见[数据异常与诊断记录](docs/bbbc045_diagnostics.md)。
 
 ## 详细运行与诊断
 
